@@ -58,7 +58,7 @@ jobs:
           mkdir -p out/data/themes
           cp src/target/release/ytm-rs.exe src/installer/portable.txt src/LICENSE mirror.py player.rs out/
           python themes.py out/data/themes
-          echo '{"theme":"bitchord","dim_bright":"0","lyrics_hide_bar":"1"}' > out/data/app.ron
+          echo '{"theme":"bitchord","dim_bright":"0"}' > out/data/app.ron
           cd out
           7z a -tzip "../aeri-portable-${TAG#v}.zip" ytm-rs.exe portable.txt LICENSE mirror.py player.rs data
       - name: Release
