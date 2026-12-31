@@ -27,7 +27,7 @@ jobs:
           gh workflow enable build.yml || true
           tag=$(gh release view -R grapedjuice/aeri --json tagName -q .tagName)
           [[ "$tag" =~ ^v[0-9]+(\.[0-9]+)+$ ]] || { echo "Unexpected tag: $tag"; exit 1; }
-          if gh release view "$tag" >/dev/null 2>&1; then
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && gh release view "$tag" >/dev/null 2>&1; then
             echo "$tag is already here."
           else
             echo "tag=$tag" >> "$GITHUB_OUTPUT"
@@ -56,12 +56,14 @@ jobs:
       - name: Pack
         run: |
           mkdir -p out/data/themes
-          cp src/target/release/ytm-rs.exe src/installer/portable.txt src/LICENSE mirror.py out/
-          cp bitchord-mirror.json out/data/themes/
-          echo '{"theme":"bitchord-mirror","dim_bright":"0"}' > out/data/app.ron
+          cp src/target/release/ytm-rs.exe src/installer/portable.txt src/LICENSE mirror.py player.rs out/
+          python themes.py out/data/themes
+          echo '{"theme":"bitchord","dim_bright":"0","lyrics_hide_bar":"1"}' > out/data/app.ron
           cd out
-          7z a -tzip "../aeri-portable-${TAG#v}.zip" ytm-rs.exe portable.txt LICENSE mirror.py data
+          7z a -tzip "../aeri-portable-${TAG#v}.zip" ytm-rs.exe portable.txt LICENSE mirror.py player.rs data
       - name: Release
         run: |
           gh release view "$TAG" -R grapedjuice/aeri --json body -q .body > notes.md
-          gh release create "$TAG" "aeri-portable-${TAG#v}.zip" --title "$TAG with BitChord Mirror" --notes-file notes.md
+          # Run by hand, it replaces the one for this version.
+          gh release delete "$TAG" --yes --cleanup-tag || true
+          gh release create "$TAG" "aeri-portable-${TAG#v}.zip" --title "$TAG with BitChord" --notes-file notes.md
