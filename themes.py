@@ -9,6 +9,9 @@ out = pathlib.Path(sys.argv[1])
 mirror = json.loads((pathlib.Path(__file__).parent / "bitchord-mirror.json").read_text(encoding="utf-8"))
 mirror["now_playing"].update(info_card=False, fullscreen_progress_px=0)
 mirror["app"]["bar_alpha"] = 0.4
+# Every corner the same shape, and highlights as far from their icons as from the edges.
+mirror["app"]["squircle"] = False
+mirror["app"]["nav_item"]["side_margin"] = 0
 mirror["chrome"].update(bitchord_bar=True, bar_in_fullscreen=True, like_on_hover=True, bar_np_alpha=0.26, bar_border_alpha=0.12,
                         progress_px=2.5, bar_title_px=14.5, thumb_px=46, thumb_radius=6,
                         bar_max_px=900, transport_gap=0.84, play_scale=1.25)
