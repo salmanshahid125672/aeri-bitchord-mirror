@@ -152,3 +152,7 @@ edit("src/update.rs",
      ('BY_TAG: &str = "https://api.github.com/repos/grapedjuice/aeri', f'BY_TAG: &str = "https://api.github.com/repos/{REPO}'),
      ('pub const RELEASES: &str = "https://github.com/grapedjuice/aeri', f'pub const RELEASES: &str = "https://github.com/{REPO}'))
 print("BitChord added.")
+# The big cover: a small one until it's here, and the next song's fetched ahead.
+edit("src/ui/nowplaying.rs",
+     ("egui::Image::new(url).load_for_size(ui.ctx(), area.size())", "cover_soon(ui.ctx(), song, url, area.size())"),
+     ('    let t = theme::anim_bool_timed(ctx, "np-open",', "    covers_ahead(app, ctx);\n<OLD>"))
