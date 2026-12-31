@@ -81,3 +81,49 @@ fn deck(app: &mut App, ui: &mut Ui, r: Rect, s: f32, track: &crate::model::Track
         app.queue.repeat = app.queue.repeat.next();
     }
 }
+
+// ------------------------------------------------------------------ the big cover, sooner
+
+/// The size a cover `side` points tall is fetched at, as `paint_fullbleed` picks it.
+fn big_cover_px(ctx: &egui::Context, side: f32) -> u32 {
+    let want = (side * ctx.pixels_per_point()) as u32;
+    [360u32, 544, 720, 960, 1200].into_iter().find(|&s| s >= want).unwrap_or(1200)
+}
+
+/// The cover at `url`, or a smaller one of it until that's here (or if it can't be had).
+fn cover_soon(ctx: &egui::Context, song: &crate::model::Track, url: String, size: Vec2) -> egui::load::TextureLoadResult {
+    let ready = |r: &egui::load::TextureLoadResult| matches!(r, Ok(egui::load::TexturePoll::Ready { .. }));
+    let big = egui::Image::new(url.clone()).load_for_size(ctx, size);
+    if ready(&big) {
+        return big;
+    }
+    // Of the same picture, so it's cut the same: some hosts have the one size.
+    let Some(thumb) = song.thumbs.iter().find(|t| crate::model::sized(&t.url, 360) != t.url && crate::model::sized(&t.url, 1200) == crate::model::sized(&url, 1200)) else { return big };
+    for px in [360, 120] {
+        let small = egui::Image::new(crate::model::sized(&thumb.url, px)).load_for_size(ctx, size);
+        if ready(&small) {
+            return small;
+        }
+    }
+    big
+}
+
+/// Under a theme whose cover fills Now playing's side: have this song's ready before it's
+/// opened, and then the next song's.
+fn covers_ahead(app: &App, ctx: &egui::Context) {
+    let b = &app.look().background;
+    if !b.reflect || b.mode != crate::preset::BgMode::CoverFullbleed {
+        return;
+    }
+    let side = ctx.content_rect().height() * deck_cover(b);
+    let px = big_cover_px(ctx, side);
+    for song in [app.current(), app.queue.upcoming()].into_iter().flatten() {
+        let Some(thumb) = crate::model::pick_thumb(&song.thumbs, px) else { continue };
+        let url = crate::model::sized(&thumb.url, px);
+        let _ = cover_soon(ctx, song, url.clone(), Vec2::splat(side));
+        // On a slow connection the next one waits for this one.
+        if !matches!(egui::Image::new(url).load_for_size(ctx, Vec2::splat(side)), Ok(egui::load::TexturePoll::Ready { .. })) {
+            return;
+        }
+    }
+}
