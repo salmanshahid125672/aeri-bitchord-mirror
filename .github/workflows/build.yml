@@ -1,0 +1,122 @@
+name: Build Aeri with BitChord Mirror
+on: workflow_dispatch
+permissions:
+  contents: read
+env:
+  SHA: a9a161a49baba2991990e36c5fc55b0a9caffccb614c653d870530a3935d7374
+  DATA: >-
+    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
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Unpack the patch and theme
+        run: |
+          echo "$DATA" | tr -d ' \r\n' | base64 -d | xz -d > blob
+          echo "$SHA *blob" | sha256sum -c
+          sed '/^@@@THEME@@@$/,$d' blob > mirror.patch
+          sed '1,/^@@@THEME@@@$/d' blob > theme.json
+      - name: Get the Aeri source and add the mirror
+        run: |
+          git config --global core.autocrlf false
+          git clone https://github.com/grapedjuice/aeri src
+          git -C src checkout faef39ac07b8fe8100818aeb38e3605bc995883f
+          git -C src apply --recount --verbose ../mirror.patch
+      - name: Build
+        working-directory: src
+        run: |
+          rustup update stable
+          rustup default stable
+          cargo build --release --locked
+      - name: Pack
+        run: |
+          mkdir -p out/data/themes
+          cp src/target/release/ytm-rs.exe src/installer/portable.txt src/LICENSE mirror.patch out/
+          cp theme.json out/data/themes/bitchord-mirror.json
+          echo '{"theme":"bitchord-mirror","auto_update":"0"}' > out/data/app.ron
+      - uses: actions/upload-artifact@v5
+        with:
+          name: aeri-bitchord-mirror
+          path: out
