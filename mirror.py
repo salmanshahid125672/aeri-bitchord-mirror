@@ -74,9 +74,9 @@ edit("src/ui/nowplaying.rs",
     }}
 <OLD>"""),
      # A cover on its own, or in a column, leaves room for the player under it.
-     ("        None => col_art,", "        None if deck_on(app, look) => col_art.with_max_y(col_art.bottom() - 112.0),\n<OLD>"),
+     ("        None => col_art,", "        None if deck_on(app, look) => col_art.with_max_y(col_art.bottom() - DECK_ROOM),\n<OLD>"),
      ("        let col = Rect::from_min_max(col_art.min.lerp(col_panel.min, glide), col_art.max.lerp(col_panel.max, glide));",
-      "<OLD>\n        let col = if deck_on(app, look) { col.with_max_y(col.bottom() - 112.0) } else { col };"),
+      "<OLD>\n        let col = if deck_on(app, look) { col.with_max_y(col.bottom() - DECK_ROOM).with_min_x(col.left() + col.width() * 0.15 * glide) } else { col };"),
      ("        card_at = col;", "<OLD>\n        deck_col = Some(col);"),
      ("    let mut card_at = content;", "<OLD>\n    let mut deck_col = None;"),
      ("    if np.shows_info_card(app.fullscreen) && card_vis", """    if deck_on(app, look) && !portrait {
@@ -160,3 +160,88 @@ edit("src/ui/nowplaying.rs",
 # Up next beside the lyrics (Settings > Appearance) over a mirrored cover too, with the room.
 edit("src/ui/nowplaying.rs",
      ("    columns && content_wide(app, ctx, content)", "    if look.background.reflect {\n        return !corner && content_wide(app, ctx, content) && app.shown_video().is_none() && content.width() >= 1200.0;\n    }\n<OLD>"))
+
+
+# ---- BitChord Aura: "chrome": { "song_card": true } puts the song in a card in the middle of the
+# bar, its times, seek line and heart inside; "nav_item": { "library_rows": true } lists the
+# library's pages in the sidebar.
+edit("src/preset.rs",
+     ("    pub bitchord_bar: bool,", "<OLD>\n    pub song_card: bool,"),
+     ("            bitchord_bar: false,", "<OLD>\n            song_card: false,"),
+     ("    pub rail_height: Option<f32>,", "<OLD>\n    /// The library's pages as rows of their own, under a heading.\n    pub library_rows: bool,"),
+     ("bar_px: 20.0, rail_height: None,", "<OLD> library_rows: false,"))
+edit("src/ui/shell.rs",
+     ("    let block_x = full.width() * 0.315;\n",
+      "<OLD>    let song_card = look.chrome.song_card && full.width() >= 840.0;\n"
+      "    let card_short = full.width() < 1000.0;\n"
+      "    let card = Rect::from_min_max(pos2(full.left() + 254.0, full.top() + 11.0), pos2(full.right() - 236.0 - if app.tempo_on { 40.0 } else { 0.0 } - if card_short { 38.0 } else { 132.0 }, full.bottom() - 11.0));\n"),
+     ("let track_rect = if ours {", "let track_rect = if song_card { Rect::from_min_max(pos2(card.left() + card.height() + 48.0, full.top()), pos2(card.right() - 54.0, card.bottom() - 10.0)) } else if ours {"),
+     ("full.bottom() - 14.0..=full.bottom())", "if song_card { edge_y - 7.0..=edge_y + 9.0 } else { full.bottom() - 14.0..=full.bottom() })"),
+     ("(!look.chrome.bitchord_bar || place(", "(!(look.chrome.bitchord_bar || look.chrome.song_card) || place("),
+     ("    let half = transport_half(tight, fold, spread);\n",
+      "    let (fold, tight, compact_vol, album_fits) = if song_card { (0, false, card_short, true) } else { (fold, tight, compact_vol, album_fits) };\n<OLD>"),
+     ("let show_time = !ours &&", "let show_time = !ours && !song_card &&"),
+     # The thumbs-down is in the song's menu.
+     ("    let show_dislike = disliked || show_dislike &&", "    let show_dislike = !song_card && disliked || !song_card && show_dislike &&"),
+     ("        let art = Rect::from_center_size(pos2(art_x, cy), Vec2::splat(art_side));\n",
+      "        let art = if song_card { Rect::from_min_size(card.min, Vec2::splat(card.height())).shrink(5.0) } else { Rect::from_center_size(pos2(art_x, cy), Vec2::splat(art_side)) };\n"
+      "        let cy = if song_card { card.top() + 24.0 } else { cy };\n"),
+     ("        let w = w - pill_w;\n",
+      "<OLD>        // In the card: the title and the artists each in the middle of it.\n"
+      "        let inner = Rect::from_min_max(pos2(card.left() + card.height() + 44.0, card.top()), pos2(card.right() - 60.0, card.bottom()));\n"
+      "        let middle = |text: f32| if text + 2.0 < inner.width() { (inner.center().x - text / 2.0, text + 2.0) } else { (inner.left(), inner.width()) };\n"
+      "        let text_px = |ui: &Ui, s: &str, f: egui::FontId| ui.painter().layout_no_wrap(s.to_owned(), f, Color32::PLACEHOLDER).size().x;\n"
+      "        let (x, w, pill_w) = if song_card { let (x, w) = middle(text_px(ui, &t.title, theme::weighted(chrome.bar_title_weight, chrome.bar_title_px)) + if t.explicit { 20.0 } else { 0.0 }); (x, w, 0.0) } else { (x, w, pill_w) };\n"),
+     ("        let song_area = Rect::from_min_max(art.left_top(), pos2(x + w + song_tail, art.bottom()));",
+      "        let song_area = if song_card { card.with_max_y(edge_y - 8.0) } else { Rect::from_min_max(art.left_top(), pos2(x + w + song_tail, art.bottom())) };"),
+     ("        let mut ax = x;\n        // A byline",
+      "        let (x, w) = if song_card {\n"
+      "            let f = theme::regular(chrome.bar_byline_px);\n"
+      "            let album = t.album.as_ref().filter(|a| !a.name.trim().is_empty()).map_or(0.0, |a| text_px(ui, &format!(\"{}{}\", if t.artists.is_empty() { \"\" } else { \" \\u{2022} \" }, a.name), f.clone()) + 1.0);\n"
+      "            middle(text_px(ui, &t.artist_line(), f) + album)\n"
+      "        } else {\n            (x, w)\n        };\n<OLD>"),
+     ("        let lpos = pos2(text_end + 24.0, cy);", "        let lpos = if song_card { pos2(card.right() - 24.0, card.top() + 23.0) } else { pos2(text_end + 24.0, cy) };"),
+     ("let kr = Rect::from_center_size(pos2(if ours {", "let kr = Rect::from_center_size(pos2(if song_card { card.right() - 52.0 } else if ours {"),
+     ("            ui.painter().set(slot, egui::epaint::RectShape::filled(block, r, theme::glass(a)));",
+      "            let block = if song_card { card } else { block };\n<OLD>"),
+     ("    // Centre: transport\n    let accent = app.accent_color();\n",
+      "    if song_card && total > 0.0 {\n"
+      "        // The time played and the song's length, at the ends of its line.\n"
+      "        let font = theme::weighted(chrome.time_weight, 11.5);\n"
+      "        let y = edge_y + progress_px / 2.0;\n"
+      "        let faint = theme::with_alpha(theme::text_dim(), chrome.time_alpha);\n"
+      "        widgets::time_at(ui, pos2(track_rect.left() - 9.0, y), Align2::RIGHT_CENTER, &fmt_time(pos as u32), font.clone(), faint);\n"
+      "        widgets::time_at(ui, pos2(track_rect.right() + 9.0, y), Align2::LEFT_CENTER, &fmt_time(total as u32), font, faint);\n"
+      "    }\n\n<OLD>"),
+     ("if active && nth > 0 && look.chrome.bitchord_bar {", "if active && nth > 0 && (look.chrome.bitchord_bar || look.chrome.song_card) {"),
+     ("if active && !look.chrome.bitchord_bar {", "if active && !(look.chrome.bitchord_bar || look.chrome.song_card) {"),
+     # The sidebar.
+     ("    nav(ui, icon::LIBRARY, crate::tr!(\"nav-library\"), Page::Library(LibTab::Playlists), matches!(p, Page::Library(_)), &mut go_to);\n",
+      "    let grouped = item.library_rows && !collapsed && ui.available_height() > 500.0;\n    if !grouped {\n    <OLD>    }\n"),
+     ("    nav(ui, icon::CHART, crate::tr!(\"nav-recap\"), Page::Recap, p == Page::Recap, &mut go_to);\n",
+      "<OLD>    if grouped {\n"
+      "        ui.add_space(10.0);\n"
+      "        let (head, _) = ui.allocate_exact_size(vec2(ui.available_width(), 20.0), Sense::hover());\n"
+      "        ui.painter().text(head.left_center() + vec2(10.0, 0.0), Align2::LEFT_CENTER, crate::tr!(\"nav-library\"), theme::semibold(12.0), theme::with_alpha(theme::text_faint(), a));\n"
+      "        ui.add_space(2.0);\n"
+      "        for (glyph, tab) in [(icon::MUSIC, LibTab::Saved), (icon::HEART, LibTab::Songs), (icon::DISC_3, LibTab::Albums), (icon::USER, LibTab::Artists), (icon::HISTORY, LibTab::History), (icon::DOWNLOAD, LibTab::Downloads)] {\n"
+      "            nav(ui, glyph, tab.label(), Page::Library(tab), p == Page::Library(tab), &mut go_to);\n"
+      "        }\n    }\n"))
+
+
+# ---- The player under the cover takes the bar's place: no bar in now playing, the rest of its
+# buttons in the corners.
+edit("src/ui/mod.rs",
+     ("    bar_away: f32,", "<OLD>\n    np_bare: bool,"),
+     ("            bar_away: 0.0,", "<OLD>\n            np_bare: false,"),
+     ("        if self.fullscreen && !(self.look()", "        if self.fullscreen && (self.np_bare || !(self.look()"),
+     (".is_none()) { 0.0 } else { self.bar_height() * (1.0 - self.bar_away) }", ".is_none())) { 0.0 } else { self.bar_height() * (1.0 - self.bar_away) }"))
+edit("src/ui/nowplaying.rs",
+     ("pub(super) fn tuck_bar(app: &mut App, ctx: &egui::Context, now: f64) {\n",
+      "<OLD>    app.np_bare = bare(app, ctx);\n"
+      "    if app.np_bare && app.np_open {\n"
+      "        app.bar_away = theme::anim_bool(ctx, \"np-bar-away\", true, 0.3).clamp(0.0, 1.0);\n"
+      "        return;\n    }\n"),
+     ("    let extras = if super::titlebar::notch_shown(ui.ctx()) {", "    let extras = if app.np_bare {\n        corners(app, ui, area, no_lyrics);\n        return;\n    } else if super::titlebar::notch_shown(ui.ctx()) {"),
+     ("    let player = app.fullscreen && art.width() >= 280.0;", "    let player = app.fullscreen && art.width() >= 280.0 && !app.np_bare;"),
+     ("        // A card around the block, joined to the cover.\n", "        let w = if app.np_bare { w - 96.0 } else { w };\n<OLD>"))
