@@ -142,7 +142,8 @@ edit("src/ui/shell.rs",
      ("    let mut rx = row.right();", "    let mut rx = row.right() - if ours { 40.0 } else { 0.0 };\n    let first_x = rx;"),
      ("        let r = button_rect(rx);\n", "        let nth = ((first_x - rx) / right_button_step).round() as usize;\n"
       "        let r = button_rect(if ours && fold == 0 { first_x - [3.0, 4.0, 0.0, 1.0, 2.0][nth.min(4)] * right_button_step } else { rx });\n"),
-     ("        if active {\n            ui.painter().circle_filled(pos2(r.center().x, (cy + size", "        if active && !ours {\n            ui.painter().circle_filled(pos2(r.center().x, (cy + size"),
+     # What's open (lyrics, queue) is lit by a soft disc behind its button.
+     ("        let mut child = ui.new_child(egui::UiBuilder::new().max_rect(r));\n        child.multiply_opacity(bar_rest);\n        let resp = icon_button(&mut child, glyph, size, name, active);\n        if active {", "        if active && nth > 0 && look.chrome.bitchord_bar {\n            ui.painter().circle_filled(r.center(), (size + 16.0) / 2.0, theme::glass(0.2));\n        }\n        let mut child = ui.new_child(egui::UiBuilder::new().max_rect(r));\n        child.multiply_opacity(bar_rest);\n        let resp = icon_button(&mut child, glyph, size, name, active);\n        if active && !look.chrome.bitchord_bar {"),
      ("Rect::from_center_size(pos2(rx - 16.0, cy), Vec2::splat(32.0))", "Rect::from_center_size(pos2(if ours { row.right() - 18.0 } else { rx - 16.0 }, cy), Vec2::splat(32.0))"))
 
 # Updates come from this repository's releases: each official one, with all this added.
@@ -155,3 +156,7 @@ print("BitChord added.")
 edit("src/ui/nowplaying.rs",
      ("egui::Image::new(url).load_for_size(ui.ctx(), area.size())", "cover_soon(ui.ctx(), song, url, area.size())"),
      ('    let t = theme::anim_bool_timed(ctx, "np-open",', "    covers_ahead(app, ctx);\n<OLD>"))
+
+# Up next beside the lyrics (Settings > Appearance) over a mirrored cover too, with the room.
+edit("src/ui/nowplaying.rs",
+     ("    columns && content_wide(app, ctx, content)", "    if look.background.reflect {\n        return !corner && content_wide(app, ctx, content) && app.shown_video().is_none() && content.width() >= 1200.0;\n    }\n<OLD>"))
