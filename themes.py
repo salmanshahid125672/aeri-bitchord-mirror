@@ -7,7 +7,6 @@ import sys
 
 out = pathlib.Path(sys.argv[1])
 mirror = json.loads((pathlib.Path(__file__).parent / "bitchord-mirror.json").read_text(encoding="utf-8"))
-base = copy.deepcopy(mirror)
 mirror["now_playing"].update(info_card=False, fullscreen_progress_px=0)
 mirror["app"]["bar_alpha"] = 0.4
 # Every corner the same shape, and highlights as far from their icons as from the edges.
@@ -41,9 +40,7 @@ classic.update(id="bitchord-classic", name="BitChord Classic",
                blurb="The cover and big lyrics over a dark blur, with everything else in the bar along the bottom.")
 classic["now_playing"]["player_under_cover"] = False
 classic["now_playing"]["panel_frac"] = [0.47, 0.47]
-classic["chrome"] = dict(base["chrome"], bar_max_px=1100)
-classic["app"]["icons"].pop("lyrics")
-classic["app"]["row_look"]["menu_dots_across"] = False
+classic["chrome"] = copy.deepcopy(mirror["chrome"])
 classic["background"]["np_dim"] = 0.6
 classic["cover"].update(size_vh=0.63, radius=6)
 main["lyrics"].update(font_vw=[2.6, 2.8, 11.8])
