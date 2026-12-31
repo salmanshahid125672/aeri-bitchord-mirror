@@ -125,10 +125,15 @@ edit("src/ui/pages.rs",
 # BitChord's bar: the song a block in the middle with the seek line under it and its menu at the
 # end, then the icons in BitChord's order with the volume last.
 edit("src/ui/shell.rs",
+     # The search box's end icon as far in as the one at its start.
+     ("pos2(rect.right() - 25.0, rect.center().y)", "pos2(rect.right() - 22.0, rect.center().y)"),
+     ("pos2(rect.right() - 57.0, rect.center().y)", "pos2(rect.right() - 54.0, rect.center().y)"),
+     # In a narrow window buttons fold away before the song's name is cut to a letter.
+     ("(0..6).find(|&fold| fits(place(plain_text, fold).3, fold).2 >= 36.0)", "(0..6).find(|&fold| fits(place(plain_text, fold).3, fold).2 >= 36.0 && (!look.chrome.bitchord_bar || place(plain_text, fold).2 >= plain_text.min(130.0)))"),
      ("    let track_rect = full.shrink2(vec2(inset, 0.0));",
       "    let ours = look.chrome.bitchord_bar && full.width() >= 840.0;\n"
       "    let block_x = full.width() * 0.315;\n"
-      "    let track_rect = if ours { full.shrink2(vec2(block_x, 0.0)).with_max_y(full.bottom() - 7.0) } else { full.shrink2(vec2(inset, 0.0)) };"),
+      "    let track_rect = if ours { full.shrink2(vec2(block_x, 0.0)).with_max_y(full.bottom() - 7.0) } else { full.shrink2(vec2(if look.chrome.bitchord_bar { 36.0 } else { inset }, 0.0)) };"),
      ("(row.center().x - block / 2.0 + art_side / 2.0).max(", "(if ours { full.left() + block_x + art_side / 2.0 } else { row.center().x - block / 2.0 + art_side / 2.0 }).max("),
      ("let show_time = time_fits &&", "let show_time = !ours && time_fits &&"),
      ("    // Left: now playing\n    if let Some(t) = &track {", "<OLD>\n        let cy = if ours { cy - 4.0 } else { cy };"),
