@@ -243,5 +243,5 @@ edit("src/ui/nowplaying.rs",
       "        app.bar_away = theme::anim_bool(ctx, \"np-bar-away\", true, 0.3).clamp(0.0, 1.0);\n"
       "        return;\n    }\n"),
      ("    let extras = if super::titlebar::notch_shown(ui.ctx()) {", "    let extras = if app.np_bare {\n        corners(app, ui, area, no_lyrics);\n        return;\n    } else if super::titlebar::notch_shown(ui.ctx()) {"),
-     ("    let player = app.fullscreen && art.width() >= 280.0;", "    let player = app.fullscreen && art.width() >= 280.0 && !app.np_bare;"),
+     ("    let player = app.fullscreen && art.width() >= 280.0;", "    let player = app.fullscreen && art.width() >= 280.0 && !app.np_bare && app.np_bar_height() <= 0.0;"),
      ("        // A card around the block, joined to the cover.\n", "        let w = if app.np_bare { w - 96.0 } else { w };\n<OLD>"))
