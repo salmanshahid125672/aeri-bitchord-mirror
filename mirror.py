@@ -1,6 +1,5 @@
 """Adds BitChord's looks to Aeri's source (run in its folder) and points its updater here:
-the cover carried on by its own blurred mirror image, a player under the cover, and Windows 11's
-window buttons.
+the cover carried on by its own blurred mirror image and a player under the cover.
 
 Stops with an error if Aeri's code has changed too much, so a broken build is never released.
 """
@@ -112,14 +111,12 @@ edit("src/ui/nowplaying.rs",
 with open("src/ui/nowplaying.rs", "a", encoding="utf-8", newline="") as f:
     f.write((pathlib.Path(__file__).parent / "player.rs").read_text(encoding="utf-8"))
 
-# The setting that puts the player under the cover in any theme, and Windows 11's buttons,
-# which can be turned off again with Classic title bar.
+# The setting that puts the player under the cover in any theme.
 edit("src/ui/mod.rs",
      ("if self.fullscreen { 0.0 } else { self.bar_height() * (1.0 - self.bar_away) }", "if self.fullscreen && !(self.look().chrome.bar_in_fullscreen && self.look().chrome.player_bar == crate::preset::PlayerBar::Floating && self.shown_video().is_none()) { 0.0 } else { self.bar_height() * (1.0 - self.bar_away) }"),
      ("    lyrics_hide_bar: bool,", "<OLD>\n    player_under_cover: bool,"),
      ('lyrics_hide_bar: get("lyrics_hide_bar").is_some_and(|v| v == "1"),', '<OLD>\n            player_under_cover: get("player_under_cover").is_some_and(|v| v == "1"),'),
-     ('storage.set_string("lyrics_hide_bar", b(self.lyrics_hide_bar));', '<OLD>\n        storage.set_string("player_under_cover", b(self.player_under_cover));'),
-     ('classic_titlebar: get("classic_titlebar").is_some_and(|v| v == "1")', 'classic_titlebar: get("classic_titlebar").is_none_or(|v| v == "1")'))
+     ('storage.set_string("lyrics_hide_bar", b(self.lyrics_hide_bar));', '<OLD>\n        storage.set_string("player_under_cover", b(self.player_under_cover));'))
 edit("src/ui/pages.rs",
      ('        setting_row(ui, tr!("settings-lyrics-hide-bar"),',
       '        setting_row(ui, "Player under the cover", Some("In Now playing, the song, its seek bar and controls sit under the cover in every theme. The BitChord themes always have it."), |ui| {\n'
@@ -142,9 +139,6 @@ edit("src/ui/shell.rs",
       "        let r = button_rect(if ours && fold == 0 { first_x - [3.0, 4.0, 0.0, 1.0, 2.0][nth.min(4)] * right_button_step } else { rx });\n"),
      ("        if active {\n            ui.painter().circle_filled(pos2(r.center().x, (cy + size", "        if active && !ours {\n            ui.painter().circle_filled(pos2(r.center().x, (cy + size"),
      ("Rect::from_center_size(pos2(rx - 16.0, cy), Vec2::splat(32.0))", "Rect::from_center_size(pos2(if ours { row.right() - 18.0 } else { rx - 16.0 }, cy), Vec2::splat(32.0))"))
-edit("src/ui/titlebar.rs",
-     ("vec2(CLASSIC_BUTTON_W, HEIGHT)", "vec2(CLASSIC_BUTTON_W, 32.0)"),
-     ("    // Thin glyphs, ten points across", "    let fg = if classic { theme::lerp_color(theme::text(), if kind == Kind::Close { Color32::WHITE } else { theme::text() }, h) } else { fg };\n<OLD>"))
 
 # Updates come from this repository's releases: each official one, with all this added.
 edit("src/update.rs",
